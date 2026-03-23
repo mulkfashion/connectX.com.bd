@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Maps - Private Chat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 🎨 Premium Dark Glassmorphism Theme */
+        :root {
+            --bg-color: #050505;
+            --surface-color: rgba(30, 30, 30, 0.6);
+            --primary-color: #00e676;
+            --danger-color: #ff3b30;
+            --info-color: #0ea5e9;
+            --text-light: #f5f5f5;
+            --text-muted: #a0a0a0;
+            --chat-right: #005c4b;
+            --chat-left: rgba(40, 40, 40, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Hind Siliguri', sans-serif;
+        }
+
+        body {
+            background-color: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-image: radial-gradient(circle at top right, #1a2a22, #000000);
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 100%;
+            height: 100dvh;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 230, 118, 0.05);
+            border: none;
+            border-radius: 0;
+        }
+
+        @media (min-width: 768px) {
+            #app-container {
+                max-width: 800px;
+                height: 95vh;
+                border-radius: 12px;
+                border: 1px solid var(--glass-border);
+            }
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+            z-index: -1;
+        }
+
+        .active-screen {
+            opacity: 1;
+            transform: scale(1);
+            z-index: 1;
+        }
+
+        /* 🟩 Entry Screen */
+        #screen-entry {
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+        }
+
+        #screen-entry h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            color: var(--text-light);
+            text-shadow: 0 0 10px rgba(0, 230, 118, 0.3);
+            font-weight: 700;
+        }
+
+        #screen-entry p {
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            outline: none;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background-color: var(--primary-color);
+            color: #000;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 230, 118, 0.2);
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        /* 🖤 Home Screen & Menu */
+        #screen-home {
+            justify-content: flex-start;
+            padding-top: 25px;
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 0 20px;
+            margin-bottom: 15px;
+        }
+
+        .home-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .menu-btn {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 1.8rem;
+            width: auto;
+            padding: 5px;
+            box-shadow: none;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            right: 20px;
+            top: 70px;
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .dropdown-menu.show {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateY(0);
+        }
+
+        .dropdown-menu button {
+            background: transparent;
+            color: var(--text-light);
+            font-weight: 500;
+            font-size: 1rem;
+            padding: 10px 15px;
+            text-align: left;
+            box-shadow: none;
+            border-radius: 8px;
+        }
+
+        .dropdown-menu button:hover, .dropdown-menu button:active {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-top: 50px;
+        }
+
+        .friend-list-container, .list-container {
+            width: 100%;
+            padding: 0 20px 80px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .friend-item {
+            background: var(--surface-color);
+            border: 1px solid var(--glass-border);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.2s, background 0.2s;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .friend-item:active {
+            transform: scale(0.98);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .clear-btn {
+            background: rgba(255, 59, 48, 0.15);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            width: auto;
+            box-shadow: none;
+        }
+
+        .clear-btn:active {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .fab {
+            position: absolute;
+            bottom: 40px;
+            right: 30px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: #000;
+            font-size: 2.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 20px rgba(0, 230, 118, 0.4);
+            cursor: pointer;
+            border: none;
+            z-index: 10;
+        }
+
+        .logout-fab {
+            position: absolute;
+            bottom: 40px;
+            left: 30px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background-color: var(--surface-color);
+            color: var(--danger-color);
+            border: 2px solid var(--danger-color);
+            font-size: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 20px rgba(255, 59, 48, 0.2);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* 🔔 Glassmorphism Modals */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 60;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: rgba(20, 20, 20, 0.85);
+            border: 1px solid var(--glass-border);
+            padding: 30px 25px;
+            border-radius: 16px;
+            width: 85%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-content p, .modal-content h3 {
+            margin-bottom: 20px;
+            color: var(--text-light);
+            font-size: 1.2rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn-reject, .btn-cancel-outline {
+            background-color: transparent;
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            box-shadow: none;
+        }
+
+        .btn-reject:active, .btn-cancel-outline:active {
+            background-color: rgba(255, 59, 48, 0.1);
+        }
+
+        /* 💬 Chat Screen & General Pages */
+        .chat-header {
+            background: var(--surface-color);
+            backdrop-filter: blur(10px);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 5;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            width: auto;
+            padding: 0;
+            margin-right: 15px;
+            box-shadow: none;
+        }
+
+        .chat-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            scroll-behavior: smooth;
+        }
+
+        .msg-row { display: flex; width: 100%; position: relative; }
+        .msg-row.right { justify-content: flex-end; }
+        .msg-row.left { justify-content: flex-start; }
+
+        .reply-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%) scale(0);
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            transition: transform 0.2s ease-out;
+            z-index: 1;
+        }
+
+        .msg {
+            max-width: 78%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 1.05rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+            animation: popIn 0.3s ease-out;
+            z-index: 2;
+            transition: transform 0.2s ease-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .msg.right { background-color: var(--chat-right); border-bottom-right-radius: 4px; }
+        .msg.left { background-color: var(--chat-left); border-bottom-left-radius: 4px; border: 1px solid var(--glass-border); }
+
+        .quoted-msg {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 4px solid var(--primary-color);
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.85);
+            display: block;
+            font-style: italic;
+        }
+
+        .msg-meta { display: flex; justify-content: flex-end; margin-top: 3px; align-items: center; }
+        .tick { font-size: 0.85rem; color: rgba(255, 255, 255, 0.6); letter-spacing: -2px; }
+        .tick.read { color: var(--primary-color); }
+
+        .chat-footer-wrapper { background: var(--surface-color); backdrop-filter: blur(10px); border-top: 1px solid var(--glass-border); display: flex; flex-direction: column; z-index: 5; }
+        
+        .reply-preview { display: none; background: rgba(0, 230, 118, 0.1); border-left: 4px solid var(--primary-color); padding: 10px 15px; margin: 10px 15px 0 15px; border-radius: 8px; position: relative; font-size: 0.95rem; color: var(--text-light); animation: fadeIn 0.2s ease-out; }
+        .reply-preview.active { display: block; }
+        .reply-close { position: absolute; right: 15px; top: 12px; cursor: pointer; color: var(--danger-color); font-weight: bold; font-size: 1.2rem; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .chat-footer { padding: 15px; display: flex; gap: 10px; align-items: center; }
+        .chat-footer input { margin-bottom: 0; border-radius: 25px; padding: 12px 20px; flex: 1; }
+        .send-btn { width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; padding: 0; }
+
+        .toast {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 59, 48, 0.9);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 1rem;
+            z-index: 100;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            transition: top 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            box-shadow: 0 5px 15px rgba(255, 59, 48, 0.4);
+            white-space: nowrap;
+        }
+        .toast.success { background: rgba(0, 230, 118, 0.9); box-shadow: 0 5px 15px rgba(0, 230, 118, 0.4); color: black; }
+        .toast.show { top: 30px; }
+
+        /* Custom input for Edit screen */
+        .edit-input {
+            padding: 10px;
+            font-size: 1rem;
+            margin-bottom: 0;
+            border-radius: 8px;
+            flex: 1;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    
+    <div id="error-toast" class="toast">এই নাম্বারে কোনো ইউজার পাওয়া যায়নি!</div>
+
+    <div id="screen-entry" class="screen active-screen">
+        <h1>Maps</h1>
+        <p>আপনার ব্যক্তিগত নাম্বার দিন,<br>এটিই আপনার প্রাইভেট চ্যাট আইডি</p>
+        <input type="text" id="my-number" placeholder="017XXXXXXXX" autocomplete="off">
+        <button onclick="startApp()">প্রবেশ করুন</button>
+    </div>
+
+    <div id="screen-home" class="screen hidden">
+        <div class="header-top">
+            <div class="home-title" style="margin-bottom: 0;">আপনার কানেকশন</div>
+            <button class="menu-btn" onclick="toggleMenu(event)">☰</button>
+        </div>
+        
+        <div id="home-menu" class="dropdown-menu">
+            <button onclick="openBlockedPage()">🚫 আনব্লক ইউজার</button>
+            <button onclick="openContactsPage()">✏️ নাম এডিট করুন</button>
+        </div>
+
+        <div class="empty-state" id="empty-state">
+            <p style="font-size: 3rem; margin-bottom: 10px;">🔒</p>
+            <p>কোনো কানেকশন নেই এখনো</p>
+        </div>
+        <div class="friend-list-container" id="friend-list-container"></div>
+        
+        <button class="logout-fab" onclick="logoutApp()">🚪</button>
+        <button class="fab" onclick="openAddFriendModal()">+</button>
+    </div>
+
+    <div id="screen-blocked" class="screen hidden">
+        <div class="chat-header">
+            <button class="back-btn" onclick="switchScreen('screen-blocked', 'screen-home')">⬅</button>
+            <span class="chat-title">ব্লক করা ইউজার লিস্ট</span>
+        </div>
+        <div class="list-container" id="blocked-list-container"></div>
+    </div>
+
+    <div id="screen-contacts" class="screen hidden">
+        <div class="chat-header">
+            <button class="back-btn" onclick="switchScreen('screen-contacts', 'screen-home')">⬅</button>
+            <span class="chat-title">কন্টাক্ট এডিট</span>
+        </div>
+        <div class="list-container" id="contacts-list-container"></div>
+    </div>
+
+    <div id="modal-add-friend" class="modal-overlay">
+        <div class="modal-content">
+            <p style="font-weight: bold;">নতুন কানেকশন</p>
+            <input type="text" id="friend-number" placeholder="ফ্রেন্ডের নাম্বার দিন" autocomplete="off">
+            <input type="text" id="friend-name-input" placeholder="নাম দিন (অপশনাল)" autocomplete="off" style="margin-top:-10px;">
+            <button onclick="sendInvite()">ইনভাইট পাঠান</button>
+            <button class="btn-cancel-outline" style="margin-top: 15px;" onclick="closeModals()">বাতিল করুন</button>
+        </div>
+    </div>
+
+    <div id="modal-block" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color: var(--danger-color);">সতর্কতা!</h3>
+            <p>আপনি কি <span id="block-target-name" style="color: var(--primary-color); font-weight: bold;"></span> কে ব্লক বা রিপোর্ট করতে চান?</p>
+            <input type="hidden" id="block-target-num">
+            <div class="btn-group" style="flex-direction: column; gap: 10px;">
+                <button class="btn-reject" onclick="confirmBlock()">হ্যাঁ, ব্লক করুন</button>
+                <button class="btn-cancel-outline" onclick="closeModals()">না, বাতিল করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-invite" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color: var(--primary-color);">নতুন রিকোয়েস্ট!</h3>
+            <p id="invite-from-text">From: 017XXXXXXX</p>
+            <div class="btn-group">
+                <button onclick="acceptModalInvite()">এক্সেপ্ট</button>
+                <button class="btn-reject" onclick="rejectModalInvite()">রিজেক্ট</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-chat" class="screen hidden">
+        <div class="chat-header">
+            <button class="back-btn" onclick="leaveChat()">⬅</button>
+            <div style="display: flex; flex-direction: column; line-height: 1.2;">
+                <span class="chat-title" id="chat-title-number">017XXXXXXX</span>
+                <span id="chat-typing-status" style="font-size: 0.8rem; color: var(--primary-color); font-weight: 600; opacity: 0; transition: opacity 0.3s ease; height: 14px;">Typing...</span>
+            </div>
+        </div>
+        <div class="chat-body" id="chat-body"></div>
+        
+        <div class="chat-footer-wrapper">
+            <div id="reply-preview" class="reply-preview">
+                <span class="reply-close" onclick="cancelReply()">✕</span>
+                <div style="font-size: 0.85rem; font-weight: bold; color: var(--primary-color); margin-bottom: 4px;">Replying to:</div>
+                <div id="reply-text-content" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+            </div>
+            <div class="chat-footer">
+                <input type="text" id="msg-input" placeholder="ম্যাসেজ লিখুন..." onkeypress="handleKeyPress(event)" oninput="handleTyping()">
+                <button class="send-btn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, off, onDisconnect, get, remove, update, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDpWo30HwwnoMlm5qrOYVg-PtLnpHZacAM",
+      authDomain: "mulk-fashion-vai.firebaseapp.com",
+      projectId: "mulk-fashion-vai",
+      storageBucket: "mulk-fashion-vai.firebasestorage.app",
+      messagingSenderId: "734854805452",
+      appId: "1:734854805452:web:46d34874986510591c0f69",
+      measurementId: "G-84G3MRLG4S"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let myNumber = "";
+    let currentChatId = "";
+    let popupTimer = null; 
+    let replyingToText = null; 
+    let listActiveRefs = []; 
+    let chatActiveRefs = [];
+    
+    // 🟢 Global variables
+    let contactNames = {};
+    let blockedUsers = {};
+    let myFriendsData = {};
+    let isBlockedByFriend = false; // Add this new variable
+
+    window.onload = () => {
+        const savedNumber = localStorage.getItem('myNumber');
+        if(savedNumber) {
+            myNumber = savedNumber;
+            setupUserPresence();
+            listenForIncomingInvites();
+            loadFriendsList();
+            switchScreen('screen-entry', 'screen-home');
+        }
+    };
+
+    window.switchScreen = (hideId, showId) => {
+        document.getElementById(hideId).classList.remove('active-screen');
+        document.getElementById(hideId).classList.add('hidden');
+        document.getElementById(showId).classList.remove('hidden');
+        document.getElementById(showId).classList.add('active-screen');
+    };
+
+    window.closeModals = () => {
+        document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('show'));
+        clearTimeout(popupTimer); 
+    };
+
+    window.showToast = (msg, isSuccess = false) => {
+        const toast = document.getElementById('error-toast');
+        toast.innerText = msg;
+        if(isSuccess) toast.classList.add('success');
+        else toast.classList.remove('success');
+        
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    };
+
+    window.logoutApp = () => {
+        localStorage.removeItem('myNumber');
+        myNumber = "";
+        document.getElementById('my-number').value = "";
+        switchScreen('screen-home', 'screen-entry');
+    };
+
+    function setupUserPresence() {
+        const userRef = ref(db, `users/${myNumber}`);
+        update(userRef, { online: true });
+        onDisconnect(ref(db, `users/${myNumber}/online`)).set(false);
+    }
+
+    window.startApp = () => {
+        const input = document.getElementById('my-number').value.trim();
+        if(input.length < 5) return window.showToast("দয়া করে সঠিক নাম্বার দিন!");
+        
+        myNumber = input;
+        localStorage.setItem('myNumber', myNumber); 
+        
+        setupUserPresence();
+        listenForIncomingInvites();
+        loadFriendsList();
+        switchScreen('screen-entry', 'screen-home');
+    };
+
+    window.toggleMenu = (event) => {
+        if(event) event.stopPropagation();
+        document.getElementById('home-menu').classList.toggle('show');
+    };
+
+    document.addEventListener('click', (e) => {
+        if(!e.target.closest('.menu-btn') && !e.target.closest('.dropdown-menu')) {
+            document.getElementById('home-menu').classList.remove('show');
+        }
+    });
+
+    window.openBlockedPage = () => {
+        document.getElementById('home-menu').classList.remove('show');
+        const container = document.getElementById('blocked-list-container');
+        container.innerHTML = '';
+        let count = 0;
+
+        for(const friendNum in blockedUsers) {
+            if(blockedUsers[friendNum]) {
+                count++;
+                const displayName = contactNames[friendNum] || friendNum;
+                const div = document.createElement('div');
+                div.className = 'friend-item';
+                div.innerHTML = `
+                    <div style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${displayName}</div>
+                    <button class="clear-btn" style="color:var(--primary-color); border-color:var(--primary-color); background:rgba(0,230,118,0.1);" onclick="unblockUser('${friendNum}')">Unblock</button>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        if(count === 0) container.innerHTML = '<div class="empty-state"><p style="font-size: 2rem; margin-bottom:10px;">✅</p><p>কোনো ব্লক করা ইউজার নেই</p></div>';
+
+        switchScreen('screen-home', 'screen-blocked');
+    };
+
+    window.unblockUser = (friendNum) => {
+        const updatesData = {};
+        updatesData[`users/${myNumber}/blocked/${friendNum}`] = null;
+        
+        update(ref(db), updatesData).then(() => {
+            window.showToast("আনব্লক করা হয়েছে!", true);
+            openBlockedPage(); 
+        });
+    };
+
+    window.openContactsPage = () => {
+        document.getElementById('home-menu').classList.remove('show');
+        const container = document.getElementById('contacts-list-container');
+        container.innerHTML = '';
+        let count = 0;
+
+        for(const friendNum in myFriendsData) {
+            if(myFriendsData[friendNum] === true && !blockedUsers[friendNum]) {
+                count++;
+                const currentName = contactNames[friendNum] || '';
+                const div = document.createElement('div');
+                div.className = 'friend-item';
+                div.style.flexDirection = 'column';
+                div.style.alignItems = 'flex-start';
+                div.style.cursor = 'default';
+                div.innerHTML = `
+                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">নাম্বার: ${friendNum}</div>
+                    <div style="display: flex; gap: 10px; width: 100%;">
+                        <input type="text" id="edit-name-${friendNum}" class="edit-input" value="${currentName}" placeholder="নতুন নাম দিন" autocomplete="off">
+                        <button class="clear-btn" style="color:#000; border:none; background:var(--primary-color); width: auto; padding: 0 15px; font-weight:bold;" onclick="saveContactName('${friendNum}')">Save</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        if(count === 0) container.innerHTML = '<div class="empty-state"><p style="font-size: 2rem; margin-bottom:10px;">📭</p><p>কোনো কানেকশন নেই</p></div>';
+
+        switchScreen('screen-home', 'screen-contacts');
+    };
+
+    window.saveContactName = (friendNum) => {
+        const newName = document.getElementById(`edit-name-${friendNum}`).value.trim();
+        const updatesData = {};
+        if(newName) {
+            updatesData[`users/${myNumber}/contactNames/${friendNum}`] = newName;
+        } else {
+            updatesData[`users/${myNumber}/contactNames/${friendNum}`] = null; 
+        }
+        
+        update(ref(db), updatesData).then(() => {
+            window.showToast("নাম আপডেট হয়েছে!", true);
+        });
+    };
+
+    function loadFriendsList() {
+        const userRef = ref(db, `users/${myNumber}`);
+        
+        onValue(userRef, (snapshot) => {
+            const userData = snapshot.val() || {};
+            myFriendsData = userData.friends || {};
+            contactNames = userData.contactNames || {};
+            blockedUsers = userData.blocked || {};
+            
+            const listContainer = document.getElementById('friend-list-container');
+            const emptyState = document.getElementById('empty-state');
+            
+            listActiveRefs.forEach(reference => off(reference));
+            listActiveRefs = [];
+            listContainer.innerHTML = ''; 
+
+            let friendCount = 0;
+
+            for (const friendNum in myFriendsData) {
+                if(blockedUsers[friendNum]) continue;
+
+                friendCount++;
+                const status = myFriendsData[friendNum]; 
+                
+                let displayName = contactNames[friendNum] || friendNum;
+
+                let actionBtn = '';
+                let onClickAction = '';
+                let icon = '';
+                let innerContent = '';
+
+                if (status === true) {
+                    icon = '👤';
+                    actionBtn = `
+                        <div class="action-buttons">
+                            <button class="clear-btn" onclick="clearMyChat('${friendNum}', event)">Clear</button>
+                        </div>
+                    `;
+                    onClickAction = `onclick="openChat('${friendNum}')"`;
+                    
+                    innerContent = `
+                        <div style="display: flex; flex-direction: column; flex: 1; min-width: 0; padding-right: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                                <span style="font-size: 1.1rem; font-weight: 700;">${displayName}</span>
+                                <span id="time-${friendNum}" style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;"></span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span id="lastMsg-${friendNum}" style="font-size: 0.9rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; margin-right: 10px;">কোনো ম্যাসেজ নেই</span>
+                                <span id="unread-${friendNum}" style="background: var(--primary-color); color: #000; border-radius: 12px; padding: 2px 7px; font-size: 0.75rem; font-weight: bold; display: none;">0</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (status === 'sent') {
+                    icon = '⏳';
+                    actionBtn = `<button class="clear-btn" style="color: #a0a0a0; border-color: #a0a0a0; background: rgba(160,160,160,0.1);" onclick="cancelRequest('${friendNum}', event)">Pending</button>`;
+                    onClickAction = `onclick="window.showToast('ফ্রেন্ড এখনো এক্সেপ্ট করেনি!')"`;
+                    innerContent = `<div style="display: flex; align-items: center; flex: 1;"><span style="font-size: 1.1rem; font-weight: 700;">${displayName}</span></div>`;
+                } else if (status === 'received') {
+                    icon = '🔔';
+                    actionBtn = `<button class="clear-btn" style="color: var(--primary-color); border-color: var(--primary-color); background: rgba(0,230,118,0.1);" onclick="acceptRequest('${friendNum}', event)">Accept</button>`;
+                    onClickAction = `onclick="window.showToast('আগে এক্সেপ্ট করুন!')"`;
+                    innerContent = `<div style="display: flex; align-items: center; flex: 1;"><span style="font-size: 1.1rem; font-weight: 700;">${displayName}</span></div>`;
+                }
+
+                const btn = document.createElement('div');
+                btn.className = 'friend-item';
+                btn.style.padding = "10px 15px";
+                btn.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer;" ${onClickAction}>
+                        <span style="font-size: 1.8rem; margin-top: ${status === true ? '-10px' : '0'};">${icon}</span> 
+                        ${innerContent}
+                    </div>
+                    ${actionBtn}
+                `;
+
+                let pressTimer;
+                const startPress = (e) => {
+                    if(e.target.tagName === 'BUTTON') return;
+                    pressTimer = window.setTimeout(() => {
+                        openBlockModal(friendNum, displayName);
+                    }, 800); 
+                };
+                const cancelPress = () => { clearTimeout(pressTimer); };
+
+                btn.addEventListener('mousedown', startPress);
+                btn.addEventListener('mouseup', cancelPress);
+                btn.addEventListener('mouseleave', cancelPress);
+                btn.addEventListener('touchstart', startPress, {passive: true});
+                btn.addEventListener('touchend', cancelPress);
+                btn.addEventListener('touchmove', cancelPress, {passive: true});
+
+                listContainer.appendChild(btn);
+
+                if (status === true) {
+                    const chatId = [myNumber, friendNum].sort().join('_');
+                    
+                    const metaRef = ref(db, `chats/${chatId}/meta`);
+                    const unreadRefObj = ref(db, `chats/${chatId}/unreadCount/${myNumber}`);
+                    const typingRefObj = ref(db, `chats/${chatId}/typing/${friendNum}`); 
+                    const clearRefObj = ref(db, `chats/${chatId}/clearedAt/${myNumber}`); 
+                    
+                    listActiveRefs.push(metaRef, unreadRefObj, typingRefObj, clearRefObj);
+
+                    let lastMsgData = null;
+                    let isTyping = false;
+                    let clearTime = 0;
+                    let unreadCount = 0;
+
+                    function updateUI() {
+                        const msgEl = document.getElementById(`lastMsg-${friendNum}`);
+                        const timeEl = document.getElementById(`time-${friendNum}`);
+                        const badge = document.getElementById(`unread-${friendNum}`);
+                        
+                        if(!msgEl) return;
+
+                        if(isTyping) {
+                            msgEl.innerHTML = `<span style="color: var(--primary-color); font-style: italic; font-weight: bold;">Typing...</span>`;
+                            return;
+                        }
+
+                        if (lastMsgData && lastMsgData.lastMsgTime > clearTime) {
+                            let textToShow = lastMsgData.lastMsgText;
+                            if(lastMsgData.lastMsgSender === myNumber) textToShow = "You: " + textToShow;
+                            
+                            msgEl.innerText = textToShow;
+                            
+                            const date = new Date(lastMsgData.lastMsgTime);
+                            let hours = date.getHours();
+                            let minutes = date.getMinutes();
+                            const ampm = hours >= 12 ? 'PM' : 'AM';
+                            hours = hours % 12;
+                            hours = hours ? hours : 12; 
+                            minutes = minutes < 10 ? '0'+minutes : minutes;
+                            if(timeEl) timeEl.innerText = hours + ':' + minutes + ' ' + ampm;
+
+                            if(unreadCount > 0) {
+                                msgEl.style.color = "var(--text-light)";
+                                msgEl.style.fontWeight = "bold";
+                                if(badge) {
+                                    badge.innerText = unreadCount;
+                                    badge.style.display = 'inline-block';
+                                }
+                            } else {
+                                msgEl.style.color = "var(--text-muted)";
+                                msgEl.style.fontWeight = "normal";
+                                if(badge) badge.style.display = 'none';
+                            }
+                        } else {
+                            msgEl.innerText = "কোনো ম্যাসেজ নেই";
+                            msgEl.style.color = "var(--text-muted)";
+                            msgEl.style.fontWeight = "normal";
+                            if(timeEl) timeEl.innerText = "";
+                            if(badge) badge.style.display = 'none';
+                        }
+                    }
+
+                    onValue(clearRefObj, (snap) => {
+                        clearTime = snap.exists() ? snap.val() : 0;
+                        updateUI();
+                    });
+
+                    onValue(metaRef, (snap) => {
+                        lastMsgData = snap.exists() ? snap.val() : null;
+                        updateUI();
+                    });
+
+                    onValue(typingRefObj, (snap) => {
+                        isTyping = snap.val() || false;
+                        updateUI();
+                    });
+
+                    onValue(unreadRefObj, (snap) => {
+                        unreadCount = snap.val() || 0;
+                        updateUI();
+                    });
+                }
+            }
+
+            if(friendCount > 0) {
+                emptyState.style.display = 'none';
+            } else {
+                emptyState.style.display = 'block';
+            }
+        });
+    }
+
+    window.openAddFriendModal = () => {
+        document.getElementById('friend-number').value = "";
+        document.getElementById('friend-name-input').value = "";
+        document.getElementById('modal-add-friend').classList.add('show');
+    };
+
+    window.sendInvite = () => {
+        const friendNum = document.getElementById('friend-number').value.trim();
+        const friendName = document.getElementById('friend-name-input').value.trim();
+        
+        if(friendNum.length < 5) return window.showToast("সঠিক নাম্বার দিন!");
+        if(friendNum === myNumber) return window.showToast("নিজেকে ইনভাইট পাঠানো যাবে না!");
+
+        const friendRef = ref(db, `users/${friendNum}`);
+        get(friendRef).then((snapshot) => {
+            if (snapshot.exists()) {
+                const updatesData = {};
+                updatesData[`users/${myNumber}/friends/${friendNum}`] = 'sent';
+                updatesData[`users/${friendNum}/friends/${myNumber}`] = 'received';
+                updatesData[`users/${friendNum}/popup_trigger`] = myNumber;
+                
+                if(friendName) {
+                    updatesData[`users/${myNumber}/contactNames/${friendNum}`] = friendName;
+                }
+
+                update(ref(db), updatesData).then(() => {
+                    closeModals();
+                    window.showToast("ইনভাইট পাঠানো হয়েছে!", true);
+                });
+            } else {
+                window.showToast("এই নাম্বারে কোনো ইউজার এখন অ্যাক্টিভ নেই!");
+            }
+        });
+    };
+
+    window.openBlockModal = (friendNum, displayName) => {
+        navigator.vibrate && navigator.vibrate(50); 
+        document.getElementById('block-target-num').value = friendNum;
+        document.getElementById('block-target-name').innerText = displayName;
+        document.getElementById('modal-block').classList.add('show');
+    };
+
+    // 🟢 BLOCK LOGIC UPDATED HERE: Only adds to blocked list, doesn't delete friendship
+    window.confirmBlock = () => {
+        const targetNum = document.getElementById('block-target-num').value;
+        const updatesData = {};
+        
+        updatesData[`users/${myNumber}/blocked/${targetNum}`] = true;
+        
+        update(ref(db), updatesData).then(() => {
+            closeModals();
+            window.showToast("ইউজারকে ব্লক করা হয়েছে!", true);
+        });
+    };
+
+    function listenForIncomingInvites() {
+        onValue(ref(db, `users/${myNumber}/popup_trigger`), (snapshot) => {
+            const incomingNum = snapshot.val();
+            if (incomingNum) {
+                if(blockedUsers[incomingNum]) {
+                    remove(ref(db, `users/${myNumber}/popup_trigger`));
+                    return;
+                }
+
+                document.getElementById('invite-from-text').innerText = "নাম্বার: " + incomingNum;
+                document.getElementById('modal-invite').dataset.from = incomingNum;
+                document.getElementById('modal-invite').classList.add('show');
+
+                clearTimeout(popupTimer);
+                popupTimer = setTimeout(() => {
+                    closeModals();
+                    remove(ref(db, `users/${myNumber}/popup_trigger`));
+                }, 5000);
+            }
+        });
+    }
+
+    window.acceptRequest = (friendNum, event) => {
+        if(event) event.stopPropagation(); 
+        
+        const updatesData = {};
+        updatesData[`users/${myNumber}/friends/${friendNum}`] = true;
+        updatesData[`users/${friendNum}/friends/${myNumber}`] = true;
+        updatesData[`users/${myNumber}/popup_trigger`] = null; 
+        
+        update(ref(db), updatesData).then(() => {
+            window.showToast("কানেকশন সাকসেসফুল!", true);
+        });
+    };
+
+    window.cancelRequest = (friendNum, event) => {
+        if(event) event.stopPropagation();
+        const updatesData = {};
+        updatesData[`users/${myNumber}/friends/${friendNum}`] = null;
+        updatesData[`users/${friendNum}/friends/${myNumber}`] = null;
+        updatesData[`users/${friendNum}/popup_trigger`] = null; 
+        
+        update(ref(db), updatesData);
+    };
+
+    window.acceptModalInvite = () => {
+        const friendNum = document.getElementById('modal-invite').dataset.from;
+        acceptRequest(friendNum);
+        closeModals();
+    };
+
+    window.rejectModalInvite = () => {
+        const friendNum = document.getElementById('modal-invite').dataset.from;
+        cancelRequest(friendNum);
+        closeModals();
+    };
+
+    window.clearMyChat = (friendNum, event) => {
+        event.stopPropagation(); 
+        const chatId = [myNumber, friendNum].sort().join('_');
+        const clearRef = ref(db, `chats/${chatId}/clearedAt/${myNumber}`);
+        
+        set(clearRef, Date.now()).then(() => {
+            window.showToast("আপনার দিক থেকে চ্যাট ক্লিয়ার হয়েছে!", true);
+        });
+    };
+
+    let typingTimer = null;
+    window.handleTyping = () => {
+        if(!currentChatId) return;
+        const typingRef = ref(db, `chats/${currentChatId}/typing/${myNumber}`);
+        set(typingRef, true);
+        
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => {
+            set(typingRef, false);
+        }, 1500); 
+    };
+
+    window.openChat = (friendNum) => {
+        document.getElementById('chat-title-number').innerText = contactNames[friendNum] || friendNum;
+        document.getElementById('chat-body').innerHTML = ""; 
+        document.getElementById('chat-typing-status').style.opacity = '0'; 
+        cancelReply(); 
+        
+        const oldChatId = currentChatId;
+        currentChatId = [myNumber, friendNum].sort().join('_');
+        
+        if(oldChatId) {
+            off(ref(db, `chats/${oldChatId}/messages`));
+            chatActiveRefs.forEach(reference => off(reference));
+            chatActiveRefs = [];
+        }
+
+        switchScreen('screen-home', 'screen-chat');
+
+        // 🟢 CHECK IF FRIEND HAS BLOCKED ME
+        isBlockedByFriend = false; 
+        const friendBlockedMeRef = ref(db, `users/${friendNum}/blocked/${myNumber}`);
+        chatActiveRefs.push(friendBlockedMeRef);
+        onValue(friendBlockedMeRef, (snap) => {
+            isBlockedByFriend = snap.val() === true;
+        });
+
+        const unreadRef = ref(db, `chats/${currentChatId}/unreadCount`);
+        update(unreadRef, { [myNumber]: 0 });
+
+        const friendTypingRef = ref(db, `chats/${currentChatId}/typing/${friendNum}`);
+        chatActiveRefs.push(friendTypingRef);
+        onValue(friendTypingRef, (snap) => {
+            const isTyping = snap.val();
+            document.getElementById('chat-typing-status').style.opacity = isTyping ? '1' : '0';
+        });
+
+        const clearRef = ref(db, `chats/${currentChatId}/clearedAt/${myNumber}`);
+        get(clearRef).then((snap) => {
+            const clearTime = snap.exists() ? snap.val() : 0;
+            listenForMessages(clearTime);
+        });
+    };
+
+    function listenForMessages(clearTime) {
+        const msgRef = ref(db, `chats/${currentChatId}/messages`);
+        
+        onChildAdded(msgRef, (childSnapshot) => {
+            const msg = childSnapshot.val();
+            const msgKey = childSnapshot.key;
+            
+            if(msg.timestamp > clearTime) {
+                const side = msg.sender === myNumber ? 'right' : 'left';
+                addMessageBubble(msg, side, msgKey); 
+                
+                if (msg.sender !== myNumber) {
+                    const unreadRef = ref(db, `chats/${currentChatId}/unreadCount`);
+                    update(unreadRef, { [myNumber]: 0 });
+                    
+                    if(msg.status !== 'read') {
+                        update(ref(db, `chats/${currentChatId}/messages/${msgKey}`), { status: 'read' });
+                    }
+                }
+            }
+        });
+
+        onChildChanged(msgRef, (childSnapshot) => {
+            const msg = childSnapshot.val();
+            const msgKey = childSnapshot.key;
+            if(msg.sender === myNumber) {
+                const statusDiv = document.getElementById(`msg-status-${msgKey}`);
+                if(statusDiv) {
+                    statusDiv.innerHTML = msg.status === 'read' ? '<span class="tick read">✓✓</span>' : '<span class="tick">✓</span>';
+                }
+            }
+        });
+    }
+
+    window.startReply = (text) => {
+        replyingToText = text;
+        document.getElementById('reply-text-content').innerText = text;
+        document.getElementById('reply-preview').classList.add('active');
+        document.getElementById('msg-input').focus();
+    };
+
+    window.cancelReply = () => {
+        replyingToText = null;
+        document.getElementById('reply-preview').classList.remove('active');
+    };
+
+    window.handleKeyPress = (e) => { if(e.key === 'Enter') window.sendMessage(); };
+
+    window.sendMessage = () => {
+        const inputField = document.getElementById('msg-input');
+        const text = inputField.value.trim();
+        if(!text) return;
+
+        const users = currentChatId.split('_');
+        const friendNum = users[0] === myNumber ? users[1] : users[0];
+
+        // 🟢 BLOCK ALERT SYSTEM: Shows warning instead of sending message
+        if (isBlockedByFriend) {
+            const friendName = contactNames[friendNum] || friendNum;
+            
+            const chatBody = document.getElementById('chat-body');
+            const div = document.createElement('div');
+            div.style.textAlign = 'center';
+            div.style.margin = '10px auto';
+            div.style.color = 'var(--danger-color)';
+            div.style.fontSize = '0.85rem';
+            div.style.fontWeight = 'bold';
+            div.style.padding = '8px 15px';
+            div.style.background = 'rgba(255, 59, 48, 0.1)';
+            div.style.borderRadius = '12px';
+            div.style.border = '1px solid rgba(255, 59, 48, 0.3)';
+            div.style.width = 'fit-content';
+            div.innerText = `আপনাকে ${friendName} ব্লক করে রেখেছে!`;
+            
+            chatBody.appendChild(div);
+            chatBody.scrollTop = chatBody.scrollHeight;
+            
+            inputField.value = "";
+            cancelReply();
+            return; // Stops here, message doesn't go to database
+        }
+
+        const msgData = {
+            sender: myNumber,
+            text: text,
+            timestamp: Date.now(),
+            status: 'sent' 
+        };
+        
+        if(replyingToText) {
+            msgData.replyTo = replyingToText;
+        }
+
+        const msgRef = push(ref(db, `chats/${currentChatId}/messages`));
+        set(msgRef, msgData);
+        
+        set(ref(db, `chats/${currentChatId}/typing/${myNumber}`), false);
+
+        const chatMetaRef = ref(db, `chats/${currentChatId}/meta`);
+        update(chatMetaRef, {
+            lastMsgText: text,
+            lastMsgTime: msgData.timestamp,
+            lastMsgSender: myNumber
+        });
+
+        const unreadRef = ref(db, `chats/${currentChatId}/unreadCount`);
+        update(unreadRef, {
+            [friendNum]: increment(1)
+        });
+
+        inputField.value = "";
+        cancelReply(); 
+    };
+
+    function addMessageBubble(msg, side, msgKey) {
+        const chatBody = document.getElementById('chat-body');
+        const isScrolledToBottom = chatBody.scrollHeight - chatBody.clientHeight <= chatBody.scrollTop + 50;
+        
+        const rowDiv = document.createElement('div');
+        rowDiv.className = `msg-row ${side}`;
+        
+        const replyIcon = document.createElement('div');
+        replyIcon.className = 'reply-icon';
+        replyIcon.innerHTML = '↩️';
+        rowDiv.appendChild(replyIcon);
+
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg ${side}`;
+        
+        let innerHtml = '';
+        if(msg.replyTo) {
+            innerHtml += `<div class="quoted-msg">${msg.replyTo}</div>`;
+        }
+        innerHtml += `<div>${msg.text}</div>`;
+
+        if(side === 'right') {
+            const tickHtml = msg.status === 'read' ? '<span class="tick read">✓✓</span>' : '<span class="tick">✓</span>';
+            innerHtml += `<div class="msg-meta" id="msg-status-${msgKey}">${tickHtml}</div>`;
+        }
+
+        msgDiv.innerHTML = innerHtml;
+
+        let startX = 0;
+        let startY = 0;
+        let currentX = 0;
+        let isSwiping = false;
+
+        msgDiv.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            isSwiping = false;
+        }, {passive: true});
+
+        msgDiv.addEventListener('touchmove', (e) => {
+            if(!startX || !startY) return;
+            currentX = e.touches[0].clientX;
+            let currentY = e.touches[0].clientY;
+            let diffX = currentX - startX;
+            let diffY = currentY - startY;
+
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                isSwiping = true;
+                if (diffX > 0 && diffX < 80) { 
+                    msgDiv.style.transform = `translateX(${diffX}px)`;
+                    replyIcon.style.transform = `translateY(-50%) scale(${Math.min(diffX / 50, 1)})`;
+                }
+            }
+        }, {passive: true});
+
+        msgDiv.addEventListener('touchend', (e) => {
+            if (isSwiping) {
+                const diffX = currentX - startX;
+                if (diffX > 40) {
+                    window.startReply(msg.text); 
+                }
+                msgDiv.style.transform = `translateX(0)`;
+                replyIcon.style.transform = `translateY(-50%) scale(0)`;
+            }
+            startX = 0; startY = 0; currentX = 0; isSwiping = false;
+        });
+
+        rowDiv.appendChild(msgDiv);
+        chatBody.appendChild(rowDiv);
+        
+        if(side === 'right' || isScrolledToBottom) {
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+    }
+
+    window.leaveChat = () => {
+        goHome();
+    };
+
+    function goHome() {
+        if(currentChatId) {
+            off(ref(db, `chats/${currentChatId}/messages`)); 
+            chatActiveRefs.forEach(reference => off(reference));
+        }
+        chatActiveRefs = [];
+        currentChatId = "";
+        cancelReply();
+        switchScreen('screen-chat', 'screen-home');
+    }
+
+</script>
+
+</body>
+</html>
